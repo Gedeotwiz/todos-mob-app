@@ -1,4 +1,4 @@
-import AddTodoForm from "@/components/forms/AddTodoForm";
+import AddTodoForm, { TodoFormValues } from "@/components/forms/AddTodoForm";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -6,15 +6,22 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function AddNewTodo() {
   const router = useRouter();
-  const handleNext = (todoData: { title: string; summary: string; description: string }) => {
-    router.push({ pathname: "/todos/TodoTime", params: todoData });
+  const handleNext = (todoData: TodoFormValues) => {
+    router.push({
+      pathname: "/todos/TodoTime",
+      params: {
+        ...todoData,
+        subtasks: todoData.subtasks,
+        done: todoData.done,
+      },
+    });
   };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Pressable style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}>
+          <Pressable style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/Home")}>
             <MaterialCommunityIcons name="arrow-left" size={21} color="#393452" />
           </Pressable>
           <Text style={styles.eyebrow}>MAKE A PLAN</Text>

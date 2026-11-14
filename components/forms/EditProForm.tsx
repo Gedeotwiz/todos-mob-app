@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { useUserLogedInQuery } from "../Redux/auth/api.slice";
+import { useUserLoggedInQuery } from "../Redux/auth/api.slice";
 import { Formik } from "formik";
 import PhoneNumberInput from "./PhoneNumber";
 import { Input } from "@ui-kitten/components";
@@ -12,7 +12,7 @@ type FormValues = {
 };
 
 export default function EditProfileForm({ onSubmit }: { onSubmit: (values: FormValues) => void }) {
-  const { data: user } = useUserLogedInQuery();
+  const { data: user } = useUserLoggedInQuery();
 
   const { names = "", email = "", phone = "" } = user?.payload ?? {};
 

@@ -1,5 +1,7 @@
 import FormButton from '@/components/forms/FormButton';
-import { useAddTodosMutation } from '@/components/Redux/auth/api.slice';
+import { useAddTodosMutation, useUpdateTodoMutation } from '@/components/Redux/auth/api.slice';
+import { TodoStatus } from '@/components/Redux/types/enum';
+import type { TaskPriority } from '@/components/Redux/types/integration.type';
 import GLinearGradient from '@/components/ui/GGradient';
 import { Calendar } from '@ui-kitten/components';
 import { useGlobalSearchParams, useRouter } from "expo-router";
@@ -9,10 +11,18 @@ import back from "../../assets/icon/back.png";
 
 export default function TodosTime(){
     const router = useRouter();
-    const params = useGlobalSearchParams();
-    const { title,summary, description } = params as { title: string, summary:string, description: string };
-    const [date, setDate] = useState(new Date());
+    const params = useGlobalSearchParams<{
+        title?: string; summary?: string; description?: string; members?: string;
+        subtasks?: string; done?: string; status?: string; priority?: string;
+        id?: string; mode?: string; time?: string;
+    }>();
+    const { title, summary, description, members, subtasks, done, id, status, priority, mode, time: initialTime } = params;
+    const [date, setDate] = useState(() => {
+        const parsed = initialTime ? new Date(initialTime) : new Date();
+        return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+    });
     const [AddTodo,{isLoading}] = useAddTodosMutation();
+    const [updateTodo, { isLoading: isUpdating }] = useUpdateTodoMutation();
 
     const formattedDate = date.toLocaleDateString("en-US", {
     month: "2-digit",
@@ -21,22 +31,42 @@ export default function TodosTime(){
     });
 
     const handleSubmit = async () => {
-        if (!title || !description || !date || !summary) {
-            Alert.alert("Error", "All fields are required");
+        if (!title?.trim() || !summary?.trim() || !description?.trim()) {
+            Alert.alert("Missing details", "Add a title, category, and description before continuing.");
             return;
         }
 
-        const time = formattedDate
-        const DTO = { title,summary, description, time }
+        const subtasksCount = Number(subtasks ?? 0);
+        const doneCount = Number(done ?? 0);
+        if (!Number.isInteger(subtasksCount) || subtasksCount < 0 || !Number.isInteger(doneCount) || doneCount < 0 || doneCount > subtasksCount) {
+            Alert.alert("Check subtask counts", "Completed subtasks must be a whole number between zero and the total.");
+            return;
+        }
+        const todoStatus = Object.values(TodoStatus).find((value) => value === status) ?? TodoStatus.OFF_TRACK;
+        const taskPriority = (["Low", "Medium", "High"] as TaskPriority[]).find((value) => value === priority) ?? "Low";
+        const taskMembers = (members ?? "").split(",").map((member) => member.trim()).filter(Boolean);
+        const fields = {
+            title: title.trim(),
+            summary: summary.trim(),
+            description: description.trim(),
+            time: formattedDate,
+            status: todoStatus,
+            members: taskMembers,
+            subtasks: subtasksCount,
+            done: doneCount,
+            priority: taskPriority,
+        };
         try {
-            const res = await AddTodo(DTO).unwrap();
+            if (mode === 'edit' && id) {
+                await updateTodo({ id, DTO: fields }).unwrap();
+                Alert.alert("Saved", "Your task has been updated.");
+                router.replace("/(tabs)/Todos");
+                return;
+            }
+            await AddTodo(fields).unwrap();
             Alert.alert("Success", "Todo added successfully");
-            console.log("✅ Response:", res);
             router.push("../(tabs)/Todos"); 
         } catch (error: any) {
-            console.log("Error object:", error);
-            console.log("Error stringified:", JSON.stringify(error, null, 2));
-
             Alert.alert("Error", error?.data?.message || "Failed to add todo");
         }
     }
@@ -48,9 +78,9 @@ export default function TodosTime(){
             <Image source={back} className="w-10 h-10" />
         </TouchableOpacity>
         <View className='flex flex-col gap-6'>
-             <Text className="text-xl font-bold text-white">Choose todo deadline</Text>
+             <Text className="text-xl font-bold text-white">{mode === 'edit' ? 'Update task deadline' : 'Choose task deadline'}</Text>
              <Calendar date={date} onSelect={nextDate => setDate(nextDate)} className='bg-white'/>
-             <FormButton name='Submit' onPress={handleSubmit} disabled={isLoading}/>
+             <FormButton name={mode === 'edit' ? 'Save changes' : 'Create task'} onPress={handleSubmit} disabled={isLoading || isUpdating}/>
          </View>
       </View>
       </GLinearGradient>

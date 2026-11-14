@@ -3,11 +3,9 @@ import { UseTogleEye } from '@/hooks/usetogle';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Input } from '@ui-kitten/components';
 import { Formik } from 'formik';
-import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
-import CheckBoxExample from '../__ui__/Checkbox';
 import { useLoginMutation } from '../Redux/auth/api.slice';
-import { loginInput } from '../Redux/types/integration.type';
+import { LoginInput } from '../Redux/types/integration.type';
 import FormButton from './FormButton';
 
 
@@ -21,17 +19,14 @@ interface IProps {
 }
 
 export default function LoginForm(Props:IProps) {
-      const [keepSignedIn, setKeepSignedIn] = useState(false); 
-
-
      const [login,{isLoading}] = useLoginMutation()
      const {renderIcon,secureTextEntry} = UseTogleEye()
   return (
     <View>
-      <Formik<loginInput>
+      <Formik<LoginInput>
         initialValues={{ email: '', password: '' }}
         validate={(values) => {
-          const errors: Partial<loginInput> = {};
+          const errors: Partial<LoginInput> = {};
           if (!values.email) {
             errors.email = 'Required';
           } else if (
@@ -47,10 +42,9 @@ export default function LoginForm(Props:IProps) {
         onSubmit={async(values, { setSubmitting }) => {
         try {
             const res = await login(values).unwrap();
-             const token = res.payload?.accessToken
-              if (token) {
-                 await AsyncStorage.setItem('token', token);
-               }
+             const token = res.token;
+              if (!token) throw new Error("Login response did not include an access token");
+              await AsyncStorage.setItem('token', token);
                  Alert.alert("Success", "login successfully!", [
                    {
                     text: "OK",
@@ -61,7 +55,7 @@ export default function LoginForm(Props:IProps) {
                   ]);
              } catch (error: any) {
               Alert.alert("Error", error?.data?.message || "Something went wrong");
-              console.log("Error:", error);
+              console.error("Login error:", error);
               } finally {
                     setSubmitting(false);
                   }
@@ -93,13 +87,8 @@ export default function LoginForm(Props:IProps) {
               />
             </View>
 
-            <CheckBoxExample
-              label="Keep me signed in"
-              value={keepSignedIn}
-              onChange={setKeepSignedIn}
-            />
             <View>
-             <FormButton onPress={handleSubmit as any} name={isLoading ? "Signing in..." : "Sign in"}
+             <FormButton onPress={() => void handleSubmit()} name={isLoading ? "Signing in..." : "Sign in"}
                   disabled={isSubmitting || isLoading}/>
             </View>
           </View>

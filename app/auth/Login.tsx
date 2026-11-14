@@ -34,13 +34,13 @@ export default function Login() {
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Pressable style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/onboarding")}>
+          <Pressable style={styles.backButton} onPress={() => router.replace("/")}>
             <MaterialCommunityIcons name="arrow-left" size={21} color="#393452" />
           </Pressable>
           <View style={styles.brandRow}><View style={styles.logo}><MaterialCommunityIcons name="check" size={20} color="white" /></View><Text style={styles.brand}>taskboard<Text style={styles.brandDot}>.</Text></Text></View>
           <Text style={styles.title}>Welcome back</Text>
           <Text style={styles.subtitle}>Sign in to pick up where you left off.</Text>
-          <View style={styles.formCard}><LoginForm onPress={() => router.push("/auth/ForgotPassword")} onLogin={() => router.replace("/(tabs)")} /></View>
+          <View style={styles.formCard}><LoginForm onPress={() => router.push("/auth/ForgotPassword")} onLogin={() => router.replace("/Home")} /></View>
           <View style={styles.footer}><Text style={styles.footerText}>Don’t have an account?</Text><Pressable onPress={() => router.replace("/auth/Signup")}><Text style={styles.link}>Create one</Text></Pressable></View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -47,18 +47,15 @@ export default function ChangePasswordForm() {
         }
     ]);
   } catch (error: any) {
-    console.log("ChangePassword error:", JSON.stringify(error, null, 2));
-
     const errorMessage =
       error?.data?.message || error?.error || "Failed to change password";
 
     Alert.alert("Error", errorMessage,[
         {
             text:'OK',
-            onPress:() => router.push("/auth/ForgotPassword")
+            onPress:() => router.replace("/auth/ForgotPassword")
         }
     ]);
-    router.push("/auth/ForgotPassword")
   } finally {
     setSubmitting(false);
   }

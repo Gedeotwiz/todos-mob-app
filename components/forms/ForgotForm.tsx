@@ -32,7 +32,6 @@ export default function ForgotForm(props: IProps) {
             Alert.alert("success", res.message);
             props.onPress(values.email);
           }catch (error: any) {
-            console.log("error is", error); 
             Alert.alert("Error", error?.data?.message || "Something went wrong");
           } finally {
             setSubmitting(false);

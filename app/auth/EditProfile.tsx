@@ -1,14 +1,15 @@
 import React, { useState } from "react";
 import { View, Text, Image, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { useUserLogedInQuery, useUpdateUserProfileMutation, useUploadImageMutation } from "@/components/Redux/auth/api.slice";
+import { useUserLoggedInQuery, useUpdateUserProfileMutation, useUploadImageMutation } from "@/components/Redux/auth/api.slice";
 import GLinearGradient from "@/components/ui/GGradient";
 import EditProfileForm from "@/components/forms/EditProForm";
 import back from "../../assets/icon/back.png"
 import { useRouter } from "expo-router";
+import { UpdateUser } from "@/components/Redux/types/integration.type";
 
 export default function UpdateProfile() {
-  const { data: user, isLoading: isUserLoading, isError, refetch } = useUserLogedInQuery();
+  const { data: user, isLoading: isUserLoading, isError, refetch } = useUserLoggedInQuery();
   const router = useRouter()
   const [updateUserProfile] = useUpdateUserProfileMutation();
   const [upload] = useUploadImageMutation()
@@ -36,19 +37,18 @@ const submitWithFormData = async (payload: { names: string; email: string; phone
         uri: image,
         name: "profile.jpg",
         type: "image/jpeg",
-      } as any);
+      } as unknown as Blob);
 
       const res = await upload(formData).unwrap();
       imageUrl = res.url;
-      console.log(imageUrl)
     }
 
-    const updateBody: any = {
+    const updateBody: UpdateUser = {
       names: payload.names,
       email: payload.email,
       phone: payload.phone,
+      ...(imageUrl ? { image: imageUrl } : {}),
     };
-    updateBody.image = imageUrl;
 
     await updateUserProfile(updateBody).unwrap();
     Alert.alert("success", "User successfully updated");
@@ -60,7 +60,6 @@ const submitWithFormData = async (payload: { names: string; email: string; phone
   } else if (typeof msg !== "string") {
     msg = JSON.stringify(msg); 
   }
-  console.log(msg)
   Alert.alert("error", msg);
 }
 };

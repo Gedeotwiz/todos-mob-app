@@ -1,4 +1,4 @@
-import { useRouter,useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { Formik } from 'formik';
 import { Text, View,Alert } from "react-native";
 import OtpInputField from "../__ui__/OtpCode";
@@ -16,8 +16,6 @@ interface IProps{
 
 
 export default function VerfyForm(props:IProps){
-    const router = useRouter()
-
     const { email } = useLocalSearchParams<{ email: string }>();
     const [Verify] = useVerifyOtpMutation()
 
@@ -31,8 +29,10 @@ export default function VerfyForm(props:IProps){
                 Alert.alert("Success", res.message);
                setSubmitting(false);
                props.onPress(email,values.code);
-              } catch (error) {
-                console.log(`error is ${error}`)
+              } catch {
+                Alert.alert("Verification failed", "Check the code and try again.");
+              } finally {
+                setSubmitting(false);
               }
         }}
             >
@@ -45,7 +45,7 @@ export default function VerfyForm(props:IProps){
                 )}
             </Formik>
             <View className="flex flex-row items-center justify-start gap-2">
-                <Text className="text-white font-poppins">Didn't see your email?</Text>
+                <Text className="text-white font-poppins">Didn&apos;t see your email?</Text>
                 <Text className="text-blue-600 font-poppins" onPress={props.onClick}>Resend</Text>
             </View>
         </View>

@@ -28,6 +28,10 @@ export default function TodosScreen() {
       description: todo.description,
       time: todo.time,
       status: todo.status,
+      members: todo.members.join(","),
+      subtasks: String(todo.subtasks),
+      done: String(todo.done),
+      priority: todo.priority,
     },
   });
 

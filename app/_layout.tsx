@@ -27,8 +27,9 @@ export default function RootLayout() {
       <ApplicationProvider {...eva} theme={eva.light}>
       <Provider store={store}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="index" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="todos" />
         <Stack.Screen name="+not-found" />
       </Stack>
       </Provider>

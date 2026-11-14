@@ -12,7 +12,7 @@ import PhoneNumberInput from './PhoneNumber';
 
 
 export default function SignUpForm(){
-     const [keepSignedIn, setKeepSignedIn] = useState(false); 
+     const [acceptedTerms, setAcceptedTerms] = useState(false);
       const [signUp, { isLoading }] = useSignUpMutation();
 
       const {renderIcon,secureTextEntry} = UseTogleEye()
@@ -37,12 +37,10 @@ export default function SignUpForm(){
             }}
             onSubmit={async (values, { setSubmitting }) => {
           try {
-            const res = await signUp(values).unwrap();
+            await signUp(values).unwrap();
             Alert.alert("Success", "Account created successfully!");
-            console.log("Response:", res);
           } catch (error: any) {
             Alert.alert("Error", error?.data?.message || "Something went wrong");
-            console.log("Error:", error);
           } finally {
             setSubmitting(false);
           }
@@ -85,12 +83,18 @@ export default function SignUpForm(){
                 
                 </View>
                     <CheckBoxExample
-                      label="By Creating an Account, i accept Hiring Hub terms of Use and Privacy Policy"
-                        value={keepSignedIn}
-                       onChange={setKeepSignedIn}
+                      label="I agree to Taskboard’s terms of use and privacy policy"
+                      value={acceptedTerms}
+                       onChange={setAcceptedTerms}
                     />
                 <View>
-                 <FormButton onPress={handleSubmit as any} name={isLoading ? "Creating account..." : "Create account"}
+                 <FormButton onPress={() => {
+                   if (!acceptedTerms) {
+                     Alert.alert("Agreement required", "Please accept the terms to create an account.");
+                     return;
+                   }
+                   void handleSubmit();
+                 }} name={isLoading ? "Creating account..." : "Create account"}
                   disabled={isSubmitting || isLoading}/>
                 </View>
               </View>

@@ -2,22 +2,40 @@ import { settingIcon, timeIcon, todoIcon, userIcon } from '@/components/ui/IconT
 import { BottomNavigation, BottomNavigationTab } from '@ui-kitten/components';
 import { Href, Slot, usePathname, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { jwtDecode } from 'jwt-decode';
+
+const routes: Href[] = ["/Home", "/Todos", "/Time", "/Setting"];
 
 export default function TabLayout() {
   const router = useRouter();
   const pathname = usePathname();
-  const insets = useSafeAreaInsets();
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
-  const routes: Href[] = ["/", "/Todos", "/Time", "/Setting"];
+  const [authorized, setAuthorized] = useState(false);
+  const selectedIndex = Math.max(0, routes.findIndex((route) => pathname === route));
 
   useEffect(() => {
-    const index = routes.findIndex((r) => pathname === r);
-    if (index !== -1) {
-      setSelectedIndex(index);
-    }
-  }, [pathname]);
+    let active = true;
+    const checkSession = async () => {
+      try {
+        const token = await AsyncStorage.getItem('token');
+        const payload = token ? jwtDecode<{ exp?: number }>(token) : null;
+        if (!payload?.exp || payload.exp * 1000 <= Date.now()) {
+          await AsyncStorage.removeItem('token');
+          if (active) router.replace('/auth/Login');
+          return;
+        }
+        if (active) setAuthorized(true);
+      } catch {
+        await AsyncStorage.removeItem('token');
+        if (active) router.replace('/auth/Login');
+      }
+    };
+    void checkSession();
+    return () => { active = false; };
+  }, [router]);
+
+  if (!authorized) return null;
 
   return (
     <SafeAreaView className='flex-1' edges={['top']}>
@@ -33,10 +51,7 @@ export default function TabLayout() {
           style={{ backgroundColor: '#ffffff', paddingTop: 4 }}
           appearance="noIndicator"
           selectedIndex={selectedIndex}
-          onSelect={(index) => {
-            setSelectedIndex(index);
-            router.push(routes[index]);
-          }}
+          onSelect={(index) => router.push(routes[index])}
         >
           <BottomNavigationTab icon={userIcon} title="Board" />
           <BottomNavigationTab icon={todoIcon} title="Todos" />

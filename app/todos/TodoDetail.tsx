@@ -1,30 +1,31 @@
 import { DeleteCard, DoneCard, EditCard } from "@/components/__ui__/ActionCard"
-import { useDeleteDotoMutation, useDoneTodoUpdateMutation } from "@/components/Redux/auth/api.slice"
+import { useDeleteTodoMutation, useUpdateTodoMutation } from "@/components/Redux/auth/api.slice"
+import { TodoStatus } from "@/components/Redux/types/enum"
 import GLinearGradient from "@/components/ui/GGradient"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { Alert, Image, Text, TouchableOpacity, View } from "react-native"
 import back from "../../assets/icon/back.png"
-import { Modal } from "react-native"
-import { useState } from "react"
-import UpdateTime from "@/components/__ui__/UpdateTime"
 
 export default function TodoDetails() {
   const router = useRouter()
-  const { id, title, summary, description, time, status } = useLocalSearchParams()
-  const [visible, setVisible] = useState(false);
+  const { id, title, summary, description, time, status, members, subtasks, done, priority } = useLocalSearchParams()
 
   const isDone = status === 'DONE'
 
 
-  const [markDone] = useDoneTodoUpdateMutation()
-  const [DeleteTodo] = useDeleteDotoMutation()
+  const [markDone] = useUpdateTodoMutation()
+  const [deleteTodo] = useDeleteTodoMutation()
 
   const data = {
     title: String(title),
     summary: String(summary),
     description: String(description),
     time:String(time),
-    status: "DONE",
+    status: TodoStatus.DONE,
+    members: String(members ?? "").split(",").filter(Boolean),
+    subtasks: Number(subtasks ?? 0),
+    done: Number(done ?? 0),
+    priority: (["Low", "Medium", "High"] as const).find((value) => value === priority) ?? "Low",
   }
 
   const handleDone = async () => {
@@ -32,27 +33,18 @@ export default function TodoDetails() {
       await markDone({ id: String(id), DTO: data }).unwrap()
       Alert.alert("Success", "Todo marked as done ")
       router.back()
-    } catch (err) {
+    } catch {
       Alert.alert("Error", "Failed to update todo")
-      console.error(err)
     }
-  }
-
-  const HandeUpdate = () => {
-    setVisible(true)
-  }
-  const CloseModal = () =>{
-    setVisible(false)
   }
 
   const HandleDelete = async () =>{
     try {
-       const res = await DeleteTodo({id:String(id)}).unwrap()
-       Alert.alert('success',res.message)
+       await deleteTodo({id:String(id)}).unwrap()
+       Alert.alert('Success', 'Todo deleted successfully')
        router.push("/(tabs)/Todos")
-    } catch (error) {
+    } catch {
       Alert.alert("Error", 'Fail to delete todo')
-      console.log(error)
     }
   }
 
@@ -83,25 +75,9 @@ export default function TodoDetails() {
             <DoneCard name="done" title="Done" onPress={handleDone} />
           )}
           <DeleteCard name="delete" title="Delete" onPress={HandleDelete}/>
-          <EditCard name="edit" title="Update" onPress={HandeUpdate}/>
+          <EditCard name="edit" title="Update" onPress={() => router.push({ pathname: "/todos/EditTodo", params: { id: String(id), title: String(title), summary: String(summary), description: String(description), time: String(time), status: String(status), members: String(members ?? ""), subtasks: String(subtasks ?? "0"), done: String(done ?? "0"), priority: String(priority ?? "Low") } })}/>
         </View>
       </View>
-      <Modal
-           animationType="fade"
-          transparent={true}
-          visible={visible}
-          onRequestClose={CloseModal}
-        >
-        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent:"flex-end" }}>
-         <View style={{ backgroundColor: "white",padding:20, borderTopLeftRadius: 20,borderTopRightRadius: 20,}}>
-         <UpdateTime 
-            onPress={CloseModal} 
-            onSuccess={CloseModal}  
-/>
-        </View>
-      </View>
-    </Modal>
-
     </GLinearGradient>
   )
 }
